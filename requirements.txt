@@ -1,0 +1,12 @@
+streamlit
+kuzu
+llama-index>=0.10.0
+google-generativeai
+st-cytoscape
+pandas
+python-dotenv
+llama-parse
+pymupdf
+networkx
+meson
+ninja

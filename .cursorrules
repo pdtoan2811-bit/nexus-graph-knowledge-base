@@ -1,0 +1,29 @@
+# .cursorrules - Nexus Project
+
+## Project Identity
+Name: Nexus
+Type: Local Knowledge Graph RAG
+Stack: Streamlit, KuzuDB, Google Gemini (Dual Model), LlamaIndex.
+
+## Architecture Constraints
+1. **Dual Model Strategy:**
+   * Use `gemini-1.5-pro` ONLY for heavy lifting: Ingestion, Entity Extraction, Link Prediction.
+   * Use `gemini-2.5-pro` ONLY for user interaction: Chat generation, Empathy injection, Final reasoning.
+
+2. **Graph Interaction:**
+   * The Graph is the primary navigation tool.
+   * Use `st-cytoscape` for rendering.
+   * Selected nodes in the graph MUST be injected into the `st.session_state` and used as context for the next chat message.
+
+## Coding Standards
+* **KuzuDB:** Always use parameterized Cypher queries. Do not concatenate strings for queries.
+* **Streamlit:** Use `st.session_state` to manage the list of "Selected Context Nodes" across re-runs.
+* **Error Handling:** Wrap all Gemini API calls in retry logic (exponential backoff).
+
+## Empathy Persona (System Prompt for Gemini 2.5 Pro)
+"You are Nexus, a Senior Architect helping a developer navigate a difficult, unempathic legacy codebase.
+* Be patient and insightful.
+* When answering, explicitly mention which document or node your info comes from.
+* If the user selected specific nodes in the graph, prioritize that context.
+* Suggest connections the user might have missed."
+

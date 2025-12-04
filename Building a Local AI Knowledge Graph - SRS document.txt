@@ -1,0 +1,213 @@
+﻿NEXUS: A Technical Specification for Cognitive Knowledge Graph Construction and Empathic RAG in Local Environments
+1. Executive Summary
+1.1 The Challenge of "Unempathic" Technical Knowledge
+In the domain of extensive Commerce and E-commerce platform development, the management of Software Requirements Specifications (SRS) presents a distinct cognitive challenge. These documents—often sprawling repositories of PDFs, Markdown files, and legacy text documents—are historically static and "unempathic." They present rigid facts without context, failing to adapt to the specific inquiry of the developer or architect. A user seeking to understand the "Checkout Failure Logic" in a specific microservice often faces a fragmented search process, manually traversing disconnected files to piece together dependencies that exist implicitly between the Payment Gateway Specification and the Order Management System (OMS) SRS.
+The disconnect between the human need for contextual understanding and the rigid storage of technical documentation creates a significant efficiency gap. Traditional keyword search (Ctrl+F) lacks semantic awareness, and standard vector-based Retrieval-Augmented Generation (RAG) often retrieves fragmented chunks that fail to capture the structural relationships—the "network of thought"—that underpins complex software architectures.
+1.2 The Nexus Solution
+This report outlines the comprehensive Software Requirements Specification (SRS) and architectural blueprint for Nexus, a local, AI-driven application designed to transform static technical documentation into a dynamic, queryable Knowledge Graph (KG). Nexus utilizes a Dual-Model Cognitive Architecture: utilizing Gemini 1.5 Pro for high-volume structural discovery (Entity Extraction & Link Prediction) and Gemini 2.5 Pro for high-reasoning, empathetic user interaction.
+The system is architected as a "Cursor-like" intelligence tool, integrating a chat interface that supports file composition (referencing specific documents via @ mentions) and deep, multi-turn reasoning. Nexus delivers high-fidelity answers while maintaining cost efficiency. It is designed for local deployment, prioritizing data sovereignty and rapid iteration, utilizing a tech stack optimized for Python-based development: Streamlit for the frontend, KuzuDB for graph persistence, and LlamaIndex for orchestration.
+1.3 Strategic Value Proposition
+* Cognitive Empathy: By injecting specific "persona" instructions and context-aware reasoning into the RAG pipeline, Nexus acts as an empathetic senior architect. It uses Gemini 2.5 Pro to translate dry technical requirements into actionable, context-rich insights.
+* Automated Structural Discovery: The system’s "AI Trick" creates a self-organizing network, revealing hidden dependencies (e.g., a constraint in Shipping.pdf affecting Billing.md) that would otherwise remain invisible until deployment failure.
+* Cursor-Native Development Readiness: This document serves as a "Meta-SRS," structured specifically to be ingested by AI coding assistants like Cursor to facilitate the rapid, error-free generation of the Nexus application code itself.
+________________
+
+
+2. Architectural Strategy and Technology Stack
+The selection of the technology stack for Nexus is governed by three non-negotiable constraints: the requirement for a local application, the need for graph-based reasoning, and the specific dual-model strategy.
+2.1 The Application Framework: Streamlit vs. Chainlit vs. React
+For a local Python-based RAG application, the primary contenders are Streamlit and Chainlit. While React with FastAPI offers the highest degree of customization, it introduces significant complexity in managing separate frontend and backend states, which contradicts the goal of a rapid, single-developer workflow.1
+Selected Framework: Streamlit
+Streamlit is selected as the optimal framework for Nexus due to its maturity in handling multi-modal interfaces—specifically the requirement to render a complex, interactive Knowledge Graph alongside a chat interface.
+* Graph Visualization Support: Streamlit possesses a robust ecosystem of third-party components, most notably st-cytoscape (wrapping Cytoscape.js). This allows for the implementation of complex graph interactions—specifically the requirement to select nodes visually and inject them into the chat context.3
+* State Management: Streamlit’s session_state provides a straightforward mechanism to persist chat history, user preferences (temperature, context window), and graph selection states across re-runs, simplifying the implementation of the "Dialogue Continuity" requirement.5
+2.2 The Data Persistence Layer: KuzuDB vs. Neo4j
+The requirement to build a "database of SRS documents" and perform "AI hyperlinking" necessitates a hybrid storage solution capable of handling both unstructured text and structured graph relationships.
+Selected Graph Database: KuzuDB
+KuzuDB is selected as the structural backbone of Nexus. It represents a paradigm shift in graph database technology, offering an "embedded" architecture similar to DuckDB or SQLite, but for property graphs.
+* Local & Embedded: Unlike Neo4j, which requires a separate Docker container or server process, KuzuDB runs in-process with Python. This reduces latency and simplifies the local deployment significantly.6
+* Vector Integration: KuzuDB supports vector embeddings directly on node properties, facilitating the "hybrid" retrieval strategies (Graph + Vector) required for Nexus.8
+2.3 The Dual-Model Cognitive Engine
+The architecture strictly separates concerns based on model strengths:
+Structural Engine: Gemini 1.5 Pro
+* Role: Entity Extraction, Link Prediction, Bulk Processing.
+* Reasoning: Gemini 1.5 Pro's massive 2-million-token context window makes it ideal for reading entire PDF specifications in one pass to understand global structure without fragmentation.9
+* Cost Efficiency: Using Context Caching with 1.5 Pro allows for affordable re-processing of static documentation.10
+Interaction Engine: Gemini 2.5 Pro
+* Role: Answer Generation, Empathy Injection, Chat Dialogue.
+* Reasoning: Gemini 2.5 Pro offers superior reasoning capabilities and nuance. It acts as the "Face" of Nexus, taking the raw data retrieved by 1.5 Pro/KuzuDB and synthesizing it into the "empathetic senior architect" persona requested.
+2.4 Architecture Diagram
+The system follows a Local-First, Hybrid-Cloud architecture:
+Layer
+	Component
+	Function
+	Presentation
+	Streamlit
+	Main UI loop, Chat Interface, Settings Sidebar, Cytoscape Graph View.
+	Orchestration
+	LlamaIndex
+	Managing the ingestion pipeline, node parsing, and query engine coordination.11
+	Structure Logic
+	Gemini 1.5 Pro
+	Backend: Extracting entities from PDFs, predicting links between topics.
+	Interaction Logic
+	Gemini 2.5 Pro
+	Frontend: Answering user queries, maintaining "Empathy" persona.
+	Persistence
+	KuzuDB
+	Storing Graph Topology (Nodes: Document, Topic; Edges: LINKS_TO).
+	________________
+
+
+3. System Requirements Specification (SRS)
+3.1 Module 1: Document Ingestion and Management
+Requirement: "Have a database of srs documents... where I can import article into it."
+The foundation of Nexus is a robust ingestion pipeline capable of parsing the diverse and often messy formats typical of legacy SRS repositories.
+3.1.1 Functional Requirements
+* FR-1.1: Multi-Format Support: The system MUST support the ingestion of .pdf, .docx, .md (Markdown), and .txt files.
+   1. Implementation Note: For PDFs, the system shall use LlamaParse or PyMuPDF to accurately extract text while preserving headers and table structures.12
+* FR-1.2: Atomic Document Registration: Upon upload via the Streamlit file_uploader, the system MUST:
+   1. Generate a unique UUID for the document.
+   2. Create a Document node in KuzuDB with properties: filename, upload_date, file_type.
+   3. Store raw text in a local directory (./data/raw/) to ensure "local" data sovereignty.13
+3.2 Module 2: The Cognitive Knowledge Graph ("The AI Trick")
+Requirement: "Perform AI trick to hyperlink topics... create a network."
+3.2.1 Entity Extraction (Gemini 1.5 Pro)
+* FR-2.1: The system MUST use Gemini 1.5 Pro to process document chunks.
+* FR-2.2: Prompt Strategy: "You are a Technical Analyst. Extract all technical entities (Modules, APIs, Rules) from this text. Output JSON: {entities:, relationships:}."14
+* FR-2.3: Extracted entities are stored as Topic nodes in KuzuDB.
+3.2.2 AI Hyperlinking (Gemini 1.5 Pro + Vectors)
+* FR-2.4: Vector Embedding: Each Topic node is embedded (e.g., via text-embedding-004).
+* FR-2.5: The Auto-Linkage Algorithm:
+   * Step 1 (Coarse): Calculate Cosine Similarity between Topic vectors. If > 0.85, flag as potential link.
+   * Step 2 (Fine - Optional): Use Gemini 1.5 Pro to verify the link: "Do these two topics represent a dependency? Answer Yes/No."15
+   * Step 3: Persist valid links as RELATED_TO edges in KuzuDB.
+3.3 Module 3: Interactive Graph UI/UX
+Requirement: "A graph UI UX where I can create linkage... select multiple nodes... action is add to chat."
+This is the primary interface innovation. It bridges the gap between the "Bird's Eye View" (Graph) and the "Worm's Eye View" (Chat).
+3.3.1 Visual Exploration
+* FR-3.1: The system MUST implement st-cytoscape to render the KuzuDB graph.
+* FR-3.2: Nodes must be color-coded by type (Document = Blue, Topic = Green).
+* FR-3.3: The graph MUST support "Click Events." When a user clicks a node, the sidebar updates to show that node's metadata (summary, neighbors).
+3.3.2 "Add to Chat" Workflow
+* FR-3.4: The Graph UI MUST support Multi-Selection (e.g., Shift+Click or Box Select).
+* FR-3.5: A persistent "Context Dock" in the UI displays selected nodes.
+* FR-3.6: Action Trigger: A button labeled "Analyze Selected in Chat" MUST:
+   1. Retrieve the full text content associated with the selected Document or Topic nodes.
+   2. Inject this content into the Gemini 2.5 Pro system prompt as "High Priority Context."
+   3. Focus the Chat Input for the user's question.
+3.3.3 Manual Graph Correction
+* FR-3.7: The UI MUST provide an "Edit Mode" toggle.
+* FR-3.8: In Edit Mode, users can:
+   * Draw Link: Drag from Node A to Node B to create a MANUAL_LINK edge.
+   * Delete: Right-click a node/edge to remove it (soft delete in KuzuDB).
+3.4 Module 4: Empathic RAG Chat (Gemini 2.5 Pro)
+Requirement: "Answer my question... Empathic... continue the dialogue."
+3.4.1 Reasoning Engine
+* FR-4.1: The Chat Module MUST exclusively use Gemini 2.5 Pro.
+* FR-4.2: The system utilizes a Hybrid Retrieval strategy:
+   * Vector Search: For broad semantic matches.
+   * Graph Traversal: 1-hop expansion from selected nodes in the Graph UI.
+* FR-4.3: Context Fusion: Retrieved chunks + Graph Neighbors + User Selected Nodes (@ mentions) are combined into the context window.
+3.4.2 Empathy Persona
+* FR-4.4: The System Prompt for Gemini 2.5 Pro MUST be configured to:
+   * acknowledge the user's struggle ("I see this logic is scattered across three files...").
+   * synthesize rather than just quote.
+   * proactively suggest missing links ("You asked about Billing, but this relies heavily on the 'UserAuth' module we discussed earlier.").
+________________
+
+
+4. Comprehensive Implementation Plan
+This section provides a step-by-step guide for building Nexus using Cursor, including specific prompt sequences.
+Phase 1: Project Setup & "The Brain" (KuzuDB)
+Goal: Initialize the environment and the graph storage.
+1. Directory Structure:
+nexus/
+├──.cursorrules # AI Instructions
+├──.streamlit/secrets.toml # API Keys
+├── data/raw/ # PDF storage
+├── kuzu_db/ # Graph Database files
+├── src/
+│ ├── ingestion.py # PDF -> Text -> Chunks
+│ ├── graph_ops.py # KuzuDB CRUD operations
+│ ├── ai_core.py # Gemini 1.5 & 2.5 interfaces
+│ └── ui_graph.py # Cytoscape logic
+└── app.py # Main Streamlit Entry
+2. Dependencies: streamlit, kuzu, llama-index, google-genai, st-cytoscape, pandas.
+Phase 2: The Ingestion Pipeline (Gemini 1.5 Pro)
+Goal: Turn PDFs into Graph Nodes.
+   * Step 1: Implement src/ingestion.py. Use LlamaParse to read files.
+   * Step 2: Implement src/ai_core.py function extract_structure(text).
+   * Model: gemini-1.5-pro.
+   * Task: Extract entities (Modules, Rules).
+   * Step 3: Implement src/graph_ops.py.
+   * Create Document and Topic tables in KuzuDB.
+   * Write function add_document_and_topics to insert data.
+Phase 3: The Interactive Graph (UI/UX)
+Goal: "Select nodes -> Add to Chat."
+   * Step 1: In src/ui_graph.py, create render_graph().
+   * Query KuzuDB for all nodes/edges.
+   * Convert to Cytoscape JSON format.
+   * Step 2: Implement Selection Logic.
+   * Python
+   1. # Pseudo-code for Streamlit
+   2. selected_data = st_cytoscape(elements, stylesheet, key="main_graph")
+   3.    4. if selected_data:
+   5.     selected_ids = [n['id'] for n in selected_data['nodes']]
+   6.     st.session_state['context_nodes'] = selected_ids
+   7.     st.info(f"Context Active: {len(selected_ids)} items selected")
+   *    *    * Step 3: Add "Edit Mode" controls (checkbox to toggle userPanningEnabled vs boxSelectionEnabled properties in Cytoscape).
+Phase 4: The Empathic Chat (Gemini 2.5 Pro)
+Goal: The actual conversation.
+   * Step 1: In src/ai_core.py, create chat_with_empathy(query, history, context_nodes).
+   * Step 2: Retrieval Logic:
+   * If context_nodes are present, fetch their full text from KuzuDB immediately.
+   * Perform standard RAG search for other relevant info.
+   * Step 3: Generation Logic:
+   * Model: gemini-2.5-pro.
+   * Prompt: Combine System Persona + Context + User Query.
+________________
+
+
+5. Development-Ready SRS for Cursor (The ".cursorrules")
+To build this specific architecture, use the following content for your .cursorrules file. This tells Cursor exactly how to split the models and handle the graph UI.
+#.cursorrules - Nexus Project
+Project Identity
+Name: Nexus
+Type: Local Knowledge Graph RAG
+Stack: Streamlit, KuzuDB, Google Gemini (Dual Model), LlamaIndex.
+Architecture Constraints
+   1. Dual Model Strategy:
+   * Use gemini-1.5-pro ONLY for heavy lifting: Ingestion, Entity Extraction, Link Prediction.
+   * Use gemini-2.5-pro ONLY for user interaction: Chat generation, Empathy injection, Final reasoning.
+   2. Graph Interaction:
+   * The Graph is the primary navigation tool.
+   * Use st-cytoscape for rendering.
+   * Selected nodes in the graph MUST be injected into the st.session_state and used as context for the next chat message.
+Coding Standards
+   * KuzuDB: Always use parameterized Cypher queries. Do not concatenate strings for queries.
+   * Streamlit: Use st.session_state to manage the list of "Selected Context Nodes" across re-runs.
+   * Error Handling: Wrap all Gemini API calls in retry logic (exponential backoff).
+Empathy Persona (System Prompt for Gemini 2.5 Pro)
+"You are Nexus, a Senior Architect helping a developer navigate a difficult, unempathic legacy codebase.
+   * Be patient and insightful.
+   * When answering, explicitly mention which document or node your info comes from.
+   * If the user selected specific nodes in the graph, prioritize that context.
+   * Suggest connections the user might have missed."
+Implementation Prompt Sequence for Cursor
+(Use these one by one in the Cursor Chat)
+   1. "Setup KuzuDB schema: Create a KuzuDB database at ./kuzu_db. Define a schema with Document nodes (id, name, content) and Topic nodes (id, name, description). Define a MENTIONS relationship."
+   2. "Create Ingestion: Write a function using gemini-1.5-pro that takes a text chunk, extracts technical entities (JSON), and inserts them as Topic nodes into KuzuDB, linking them to their source Document."
+   3. "Build Graph UI: Create a Streamlit component using st-cytoscape. It should load all nodes from KuzuDB. When a user clicks nodes, capture their IDs and display them in a sidebar list called 'Active Context'."
+   4. "Implement Chat: Write the chat logic using gemini-2.5-pro. It should take the user's message AND the text content of any nodes in 'Active Context'. Use a system prompt that encourages an empathetic, senior-architect persona."
+________________
+
+
+6. User Experience Walkthrough
+   1. Import: User drags BillingSpec.pdf into the sidebar. Nexus (Gemini 1.5 Pro) reads it, finds "PaymentAPI", and adds it to the graph.
+   2. Explore: User sees the "PaymentAPI" node floating in the graph, unconnected.
+   3. Link: User switches to "Edit Mode", clicks "PaymentAPI" and drags a line to an existing node "OrderValidation". Nexus records this link.
+   4. Contextualize: User Shift+Clicks "PaymentAPI" and "OrderValidation". They appear in the "Active Context" dock.
+   5. Question: User types: "Why does validation fail here?"
+   6. Answer: Nexus (Gemini 2.5 Pro) sees the two selected nodes, reads their full content, and replies: "I see you're looking at the Payment/Order intersection. The documentation in BillingSpec is a bit vague, but based on the OrderValidation rules, it seems..."
+   8.
